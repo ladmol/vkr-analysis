@@ -1,13 +1,10 @@
 from datetime import UTC, datetime, timedelta
 
+import bcrypt
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 
 from app.auth.schemas import TokenPayload, UserRoleName
 from app.core.config import get_settings
-
-
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 ROLE_BY_AUTHORITY = {
@@ -22,9 +19,11 @@ def map_authority_to_role(authority: int | None) -> UserRoleName:
 
 
 def verify_password(plain_password: str, stored_password: str) -> bool:
+    password_bytes = plain_password.encode("utf-8")
+    stored_bytes = stored_password.encode("utf-8")
     try:
-        return pwd_context.verify(plain_password, stored_password)
-    except Exception:
+        return bcrypt.checkpw(password_bytes, stored_bytes)
+    except ValueError:
         # Existing external DB may contain plain demo passwords during MVP.
         return plain_password == stored_password
 
